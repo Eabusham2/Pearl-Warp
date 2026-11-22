@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.pearlwarp.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CameraMixin", "ClientPlayNetworkHandlerMixin", "FlyingItemEntityRendererMixin", "GameRendererMixin", "InGameOverlayRendererMixin", "ProjectileAccess", "ThrownEntityMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

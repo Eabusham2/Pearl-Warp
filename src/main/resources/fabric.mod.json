@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "pearlwarp",
+  "version": "${version}",
+  "name": "Pearl Warp",
+  "description": "A fast warp for your own visible ender pearl, with a subtle landing cue for point-blank hits.",
+  "contact": {
+    "sources": "https://github.com/Eabusham2/Pearl-Warp",
+    "issues": "https://github.com/Eabusham2/Pearl-Warp/issues"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.pearlwarp.PearlWarp"] },
+  "mixins": ["pearlwarp.client.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

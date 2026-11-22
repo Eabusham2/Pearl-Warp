@@ -1,0 +1,11 @@
+.gradle/
+build/
+run/
+play/
+demo/
+mods/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
+.DS_Store

@@ -1,0 +1,98 @@
+name: Release Pearl Warp
+
+on:
+  push:
+    branches: [main]
+    paths: [gradle.properties]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pearl-warp-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      jar: ${{ steps.meta.outputs.jar }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: meta
+        name: Read the release version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$minecraft" == "1.21.11" ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "jar=pearlwarp-$version+$minecraft.jar" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            gradle.properties
+            build.gradle
+            settings.gradle
+            gradle/wrapper/gradle-wrapper.properties
+      - name: Build and verify the installable mod
+        env:
+          JAR: build/libs/${{ steps.meta.outputs.jar }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --console=plain build
+          unzip -tq "$JAR"
+          unzip -p "$JAR" fabric.mod.json | jq -e --arg version "$VERSION+1.21.11" '
+            .id == "pearlwarp" and .version == $version and .environment == "client"
+            and .depends.minecraft == "1.21.11" and (.depends | has("fabricloader"))'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-jar
+          path: build/libs/${{ steps.meta.outputs.jar }}
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-jar
+          path: dist
+      - name: Publish the version once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.version }}
+          JAR: ${{ needs.build.outputs.jar }}
+        run: |
+          set -euo pipefail
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name')
+          if grep -Fxq "$TAG" <<< "$releases"; then
+            echo "$TAG has already been published."
+            exit 0
+          fi
+          latest=$(printf '%s\n' "$releases" | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | sort -V | tail -1)
+          if [[ -n "$latest" && "$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -1)" != "$TAG" ]]; then
+            echo "::error::$TAG is older than $latest. Increase mod_version."
+            exit 1
+          fi
+          gh release create "$TAG" "dist/$JAR" --target "$GITHUB_SHA" \
+            --title "Pearl Warp $TAG · Fabric 1.21.11" --latest --generate-notes \
+            --notes "Client-side mod for Minecraft Java 1.21.11. Install the JAR below with Fabric Loader 0.18.4 or newer, Fabric API for 1.21.11, and Java 21."
