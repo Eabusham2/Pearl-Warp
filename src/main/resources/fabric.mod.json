@@ -9,6 +9,7 @@
     "issues": "https://github.com/Eabusham2/Pearl-Warp/issues"
   },
   "license": "MIT",
+  "icon": "assets/pearlwarp/icon.png",
   "environment": "client",
   "entrypoints": { "client": ["dev.pearlwarp.PearlWarp"] },
   "mixins": ["pearlwarp.client.mixins.json"],
