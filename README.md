@@ -1,6 +1,16 @@
+<img src="src/main/resources/assets/pearlwarp/icon.png" alt="Pearl Warp icon" width="128" align="right">
+
 # Pearl Warp
 
 A client-side Fabric mod for **Minecraft Java Edition 1.21.11**. Watch your ender pearl land: your field of view widens just before contact, then the camera glides to the landing point in **110 ms**. The rest of the flight looks normal.
+
+![A thrown ender pearl a tick before it lands, with the view already widening](docs/images/pearl-about-to-land.png)
+
+| Normal view, then the lens widening just before contact | Throw and glide, 4× slower |
+|---|---|
+| ![](docs/images/normal-view-vs-lens-widening.png) | ![](docs/images/throw-and-glide-slow-motion.gif) |
+
+<sub>Real in-game frames from Minecraft 1.21.11 with Pearl Warp, captured by the [Screenshots workflow](.github/workflows/screenshots.yml).</sub>
 
 ## Install
 
