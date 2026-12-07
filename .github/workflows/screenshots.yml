@@ -1,0 +1,42 @@
+name: Screenshots
+
+# Actions tab -> "Screenshots" -> Run workflow.
+# Starts the real Minecraft 1.21.11 client with Pearl Warp, throws an ender pearl and saves a
+# frame every tick (square 1024x1024 for the icon, 1280x720 for listings) as a run artifact.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      ALSOFT_DRIVERS: 'null'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install a virtual display and OpenGL libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libegl1 libgl1-mesa-dri
+      - name: Throw a pearl in Minecraft and capture every tick
+        run: xvfb-run -a -s '-screen 0 1280x1024x24' ./gradlew --stacktrace runClientGameTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pearl-warp-screenshots
+          path: |
+            build/run/clientGameTest/screenshots
+            build/run/clientGameTest/logs/latest.log
+          if-no-files-found: warn

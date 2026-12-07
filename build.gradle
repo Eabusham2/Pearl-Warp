@@ -29,6 +29,17 @@ processResources {
 
 jar { from('LICENSE') { rename { 'LICENSE_pearlwarp' } } }
 
+// In-game screenshot run (see .github/workflows/screenshots.yml). Its classes live in
+// src/gametest and are never packaged into the mod JAR.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'pearlwarp-screenshots'
+        enableGameTests = false
+        enableClientGameTests = true
+    }
+}
+
 tasks.register('playEndIslands', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
     group = 'application'
     description = 'Opens the Pearl Warp practice world in the persistent play profile.'
