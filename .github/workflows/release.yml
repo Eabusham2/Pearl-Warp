@@ -76,6 +76,7 @@ jobs:
           name: release-jar
           path: dist
       - name: Publish the version once
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -96,3 +97,35 @@ jobs:
           gh release create "$TAG" "dist/$JAR" --target "$GITHUB_SHA" \
             --title "Pearl Warp $TAG · Fabric 1.21.11" --latest --generate-notes \
             --notes "Client-side mod for Minecraft Java 1.21.11. Install the JAR below with Fabric Loader 0.18.4 or newer, Fabric API for 1.21.11, and Java 21."
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      # Modrinth and CurseForge. Each step turns on once its repository variable
+      # (MODRINTH_ID / CURSEFORGE_ID = project ID) and secret
+      # (MODRINTH_TOKEN / CURSEFORGE_TOKEN) are set in Settings -> Secrets and variables -> Actions.
+      - name: Publish to Modrinth
+        if: steps.release.outputs.created == 'true' && vars.MODRINTH_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: dist/*.jar
+          name: Pearl Warp v${{ needs.build.outputs.version }}
+          loaders: fabric
+          game-versions: 1.21.11
+          java: 21
+          dependencies: |
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
+
+      - name: Publish to CurseForge
+        if: steps.release.outputs.created == 'true' && vars.CURSEFORGE_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: dist/*.jar
+          name: Pearl Warp v${{ needs.build.outputs.version }}
+          loaders: fabric
+          game-versions: 1.21.11
+          java: 21
+          dependencies: |
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
