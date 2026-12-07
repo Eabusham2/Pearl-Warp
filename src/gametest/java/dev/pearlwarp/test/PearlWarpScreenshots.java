@@ -1,8 +1,10 @@
 package dev.pearlwarp.test;
 
 import java.time.Duration;
+import java.util.Locale;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -14,12 +16,11 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.rule.GameRules;
 
 /**
- * Throws a real ender pearl from a sky platform onto an end stone island and saves a frame every
+ * Throws real ender pearls across an end stone island at several angles and saves a frame every
  * tick, so the mod icon and gallery can use genuine in-game shots of the landing effect.
  * Run with the "Screenshots" workflow; it saves images and does not assert anything.
  */
 public final class PearlWarpScreenshots implements FabricClientGameTest {
-    private static final int FLIGHT_TICKS = 45;
     private static volatile boolean creatingWorld;
 
     static {
@@ -31,28 +32,48 @@ public final class PearlWarpScreenshots implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         try (TestSingleplayerContext world = createWorld(context)) {
-            var server = world.getServer();
+            TestServerContext server = world.getServer();
             BlockPos spawn = server.computeOnServer(s -> s.getSpawnPoint().getPos());
             int x = spawn.getX();
             int z = spawn.getZ();
             server.runCommand("gamemode creative @a");
-            server.runCommand("time set noon");
             server.runCommand("weather clear");
-            server.runCommand(fill(x - 2, 119, z - 2, x + 2, 119, z + 2, "polished_blackstone"));
-            server.runCommand(fill(x - 14, 112, z + 10, x + 14, 112, z + 40, "end_stone"));
-            server.runCommand(fill(x - 3, 113, z + 25, x + 3, 113, z + 33, "purpur_block"));
-            server.runCommand("tp @p " + x + ".5 120 " + z + ".5 0 8");
+            server.runCommand(fill(x - 16, 100, z - 16, x + 16, 112, z + 16, "end_stone"));
+            server.runCommand(fill(x - 16, 113, z - 16, x + 16, 130, z + 16, "air"));
             server.runCommand("item replace entity @p hotbar.0 with minecraft:ender_pearl 16");
             world.getClientWorld().waitForChunksRender();
-            context.runOnClient(client -> client.options.hudHidden = true);
-            context.waitTicks(20);
-            capture(context, "before");
+            context.runOnClient(client -> {
+                client.options.hudHidden = true;
+                client.options.getFov().setValue(50);
+                client.options.getBobView().setValue(false);
+            });
 
-            context.getInput().pressKey(options -> options.useKey);
-            for (int tick = 0; tick < FLIGHT_TICKS; tick++) {
-                context.waitTick();
-                capture(context, String.format("t%02d", tick));
+            // Daylight, throwing south: a sweep of angles, each at two points inside the tick.
+            server.runCommand("time set 6000");
+            for (int pitch : new int[] {12, 18, 25, 35}) {
+                throwPearl(context, server, "noon", x + 0.5, z - 10.5, 0, pitch, 1f, false);
+                throwPearl(context, server, "noon", x + 0.5, z - 10.5, 0, pitch, 0.5f, false);
             }
+            throwPearl(context, server, "noon", x + 0.5, z - 10.5, 0, 18, 1f, true);
+
+            // Sunset, throwing west into the low sun.
+            server.runCommand("time set 12300");
+            for (int pitch : new int[] {15, 25}) {
+                throwPearl(context, server, "sunset", x + 10.5, z + 0.5, 90, pitch, 1f, false);
+            }
+        }
+    }
+
+    /** Resets the player, throws one pearl and saves a frame for every tick of the flight and glide. */
+    private static void throwPearl(ClientGameTestContext context, TestServerContext server, String scene,
+                                   double x, double z, float yaw, int pitch, float tickDelta, boolean wide) {
+        server.runCommand(String.format(Locale.ROOT, "tp @p %.1f 113 %.1f %.1f %d", x, z, yaw, pitch));
+        context.waitTicks(30); // ender pearl cooldown, and lets the previous glide finish
+        String base = scene + "-p" + pitch + "-d" + Math.round(tickDelta * 10) + (wide ? "-wide" : "");
+        shot(context, base + "-before", tickDelta, wide);
+        context.getInput().pressKey(options -> options.useKey);
+        for (int frame = 0; frame < 10; frame++) {
+            shot(context, String.format(Locale.ROOT, "%s-f%02d", base, frame), tickDelta, wide);
         }
     }
 
@@ -89,8 +110,11 @@ public final class PearlWarpScreenshots implements FabricClientGameTest {
         return "fill " + x1 + " " + y1 + " " + z1 + " " + x2 + " " + y2 + " " + z2 + " minecraft:" + block;
     }
 
-    private static void capture(ClientGameTestContext context, String name) {
-        context.takeScreenshot(TestScreenshotOptions.of("pearl-" + name + "-square").withSize(1024, 1024).disableCounterPrefix());
-        context.takeScreenshot(TestScreenshotOptions.of("pearl-" + name + "-wide").withSize(1280, 720).disableCounterPrefix());
+    /** Each screenshot advances the game by one tick. */
+    private static void shot(ClientGameTestContext context, String name, float tickDelta, boolean wide) {
+        context.takeScreenshot(TestScreenshotOptions.of("pearl-" + name)
+                .withSize(wide ? 1280 : 1024, wide ? 720 : 1024)
+                .withTickDelta(tickDelta)
+                .disableCounterPrefix());
     }
 }
