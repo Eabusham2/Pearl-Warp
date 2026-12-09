@@ -10,7 +10,7 @@ A client-side Fabric mod for **Minecraft Java Edition 1.21.11**. Watch your ende
 |---|---|
 | ![](docs/images/normal-view-vs-lens-widening.png) | ![](docs/images/throw-and-glide-slow-motion.gif) |
 
-<sub>Real in-game frames from Minecraft 1.21.11 with Pearl Warp, captured by the [Screenshots workflow](.github/workflows/screenshots.yml).</sub>
+<sub>In-game frames from Minecraft 1.21.11 with Pearl Warp.</sub>
 
 ## Install
 
@@ -53,11 +53,4 @@ The installable JAR was tested on 1.21.11 with Fabric API 0.141.3, both on its o
 
 With JDK 21: `./gradlew build` (Windows: `gradlew.bat build`). The installable, remapped JAR is in `build/libs/`.
 
-To publish the next release, bump `mod_version` in `gradle.properties` (for example, from `1.0.0` to `1.0.1`) and push the change to `main`. [GitHub Actions](.github/workflows/release.yml) builds the Fabric 1.21.11 JAR, tags the commit `v<mod_version>`, and publishes the JAR as the latest GitHub Release. Other pushes do not publish a new version. You can rerun the workflow manually on `main` to retry a release.
-
-## Search keywords (ignore)
-
-`pearl-warp`, `minecraft`, `minecraft-java`, `minecraft-1-21-11`, `fabric`, `fabric-mod`,
-`fabric-api`, `client-side`, `ender-pearl`, `teleport-effects`, `camera-animation`, `camera-glide`,
-`field-of-view`, `fov-effects`, `visual-effects`, `line-of-sight`, `render-distance`, `configurable-effects`,
-`properties-config`, `java`, `java-21`, `gradle`, `live-gameplay`, `point-blank`
+Releases are automatic: when `mod_version` in `gradle.properties` changes on `main`, [GitHub Actions](.github/workflows/release.yml) builds the JAR, tags the commit `v<mod_version>` and publishes it as the latest release.
